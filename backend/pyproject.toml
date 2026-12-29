@@ -3,5 +3,7 @@ name = "backend"
 version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
+    "anthropic>=2.25.0",
     "fastapi[standard]>=0.169.1",
+    "python-dotenv>=1.2.5",
 ]
