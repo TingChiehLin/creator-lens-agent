@@ -8,7 +8,15 @@ For example, a creator could ask, “Which of my recent videos deserves a follow
 
 ## Development status
 
-The Python backend uses FastAPI. The [health check](#api-reference) is available now. Content analysis and Claude integration are still in the design stage.
+CreatorLens is in early development. The Python backend uses FastAPI and runs locally.
+
+| Part | Status |
+| --- | --- |
+| [Health check](#get-health) | Available |
+| [Research endpoint](#post-research) | Available with placeholder recommendations built from a fixed template |
+| Claude integration | The Anthropic SDK is installed, but the code doesn't call Claude yet |
+| Performance analysis of past content | Planned |
+| Frontend | Planned |
 
 The [AI agent study notes](#ai-agent-study-notes) use the health check to illustrate **tool calling**, **the agent loop**, and **decision logic**.
 
@@ -26,7 +34,7 @@ uv run --locked fastapi dev main.py
 
 If port `8000` is already in use, append `--port 8001` to the last command and replace `8000` with `8001` in the URLs below.
 
-Leave the server running and try the [health check](#api-reference) in a second terminal.
+Leave the server running and try the [health check](#get-health) or the [research endpoint](#post-research) in a second terminal. Neither one needs an API key.
 
 ## API reference
 
@@ -68,11 +76,50 @@ curl -i http://127.0.0.1:8000/health
 
 To try the request in a browser, open [Swagger UI](http://127.0.0.1:8000/docs), expand `GET /health`, and select **Try it out** followed by **Execute**.
 
+### `POST /research`
+
+Use this endpoint to get three content ideas for a topic. The ideas currently come from a fixed template in [`run_agent()`](backend/agent.py), so they don't use Claude or any performance data yet.
+
+The request requires no authentication. Send a JSON body with one field.
+
+| Field | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `topic` | String | Yes | The subject to suggest content ideas for. |
+
+**Example request**
+
+```bash
+curl -i -X POST http://127.0.0.1:8000/research \
+  -H "Content-Type: application/json" \
+  -d '{"topic": "AI video editing"}'
+```
+
+**Response** · `200 OK` · `application/json`
+
+```json
+{
+  "topic": "AI video editing",
+  "recommendations": [
+    "AI video editing for beginners",
+    "AI video editing complete tutorial",
+    "AI video editing common mistakes"
+  ]
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `topic` | String | The topic from the request. |
+| `recommendations` | Array of strings | Three content ideas based on the topic. |
+
+If `topic` is missing or isn't a string, the API returns `422` with details about the invalid field.
+
 ## Project structure
 
 | Path | Purpose |
 | --- | --- |
-| [`backend/main.py`](backend/main.py) | Creates the FastAPI app and defines `GET /health`. |
+| [`backend/main.py`](backend/main.py) | Creates the FastAPI app and defines `GET /health` and `POST /research`. |
+| [`backend/agent.py`](backend/agent.py) | Defines `run_agent()`, which returns the placeholder recommendations. |
 | [`backend/pyproject.toml`](backend/pyproject.toml) | Declares the Python version requirement and project dependencies. |
 | [`backend/uv.lock`](backend/uv.lock) | Records the resolved dependency versions for reproducible installs. |
 | `frontend/` | Empty directory reserved for the frontend. |
